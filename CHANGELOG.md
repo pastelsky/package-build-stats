@@ -1,5 +1,11 @@
 # package-build-stats
 
+## 9.6.2
+
+### Patch Changes
+
+- 7a7c28e: Use explicit PostCSS and Browserslist options and disable Less runtime plugins and inline JS in stylesheet loader rules so package-local config files do not interfere with builds.
+
 ## 9.6.1
 
 ### Patch Changes
