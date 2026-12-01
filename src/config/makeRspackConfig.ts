@@ -17,6 +17,38 @@ const require = createRequire(import.meta.url)
 
 import type { Externals } from '../common.types.js'
 
+const DEFAULT_BROWSERSLIST = [
+  'last 5 Chrome versions',
+  'last 5 Firefox versions',
+  'last 2 Safari versions',
+]
+
+type LessPluginManager = {
+  Loader: {
+    loadPlugin: () => Promise<never>
+    loadPluginSync: () => never
+    evalPlugin: () => never
+    tryAppendExtension: () => string
+  }
+}
+
+const disableLessPluginsPlugin = {
+  install(_less: unknown, pluginManager: LessPluginManager) {
+    const unsupportedPluginError = () =>
+      new Error('@plugin directives are not supported')
+    pluginManager.Loader = {
+      loadPlugin: () => Promise.reject(unsupportedPluginError()),
+      loadPluginSync: () => {
+        throw unsupportedPluginError()
+      },
+      evalPlugin: () => {
+        throw unsupportedPluginError()
+      },
+      tryAppendExtension: () => '',
+    }
+  },
+}
+
 type MakeRspackConfigOptions = {
   packageName: string
   externals: Externals
@@ -180,7 +212,12 @@ export default function makeRspackConfig({
               loader: require.resolve('postcss-loader'),
               options: {
                 postcssOptions: {
-                  plugins: [autoprefixer()],
+                  config: false,
+                  plugins: [
+                    autoprefixer({
+                      overrideBrowserslist: DEFAULT_BROWSERSLIST,
+                    }),
+                  ],
                 },
               },
             },
@@ -205,15 +242,10 @@ export default function makeRspackConfig({
               loader: require.resolve('postcss-loader'),
               options: {
                 postcssOptions: {
+                  config: false,
                   plugins: [
                     autoprefixer({
-                      overrideBrowserslist: [
-                        'last 5 Chrome versions',
-                        'last 5 Firefox versions',
-                        'Safari >= 8',
-                        'Explorer >= 10',
-                        'edge >= 12',
-                      ],
+                      overrideBrowserslist: DEFAULT_BROWSERSLIST,
                     }),
                   ],
                 },
@@ -223,7 +255,9 @@ export default function makeRspackConfig({
               loader: require.resolve('less-loader'),
               options: {
                 lessOptions: {
-                  javascriptEnabled: true,
+                  javascriptEnabled: false,
+                  disablePluginRule: true,
+                  plugins: [disableLessPluginsPlugin],
                 },
               },
             },
